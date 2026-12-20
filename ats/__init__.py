@@ -55,7 +55,7 @@ async def render_index(request: Request) -> HTMLResponse:
 async def render_applications(
     request: Request,
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
-    company_id: int | None = None,
+    company_id: UUID | None = None,
 ) -> HTMLResponse:
     if company_id is None:
         applications = await pool.fetch(
@@ -114,7 +114,7 @@ async def render_applications(
     )
 @app.post("/applications/{application_id}")
 async def update_application(
-    application_id: int,
+    application_id: UUID,
     status: typing.Annotated[typing.Literal["pending", "rejected", "offer"], Form()],
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
 ) -> RedirectResponse:
@@ -260,7 +260,7 @@ async def find_application_by_id_or_url(
         return await render_create_application_page(request, None, None, id_or_url, pool)
 @app.get("/applications/{application_id}")
 async def render_application(
-    application_id: int,
+    application_id: UUID,
     request: Request,
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)]
 ) -> HTMLResponse:
@@ -309,7 +309,7 @@ async def render_application(
 async def create_application(
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
     accept: typing.Annotated[str, Header()] = "text/html",
-    company_id: typing.Annotated[int | None, Form()] = None,
+    company_id: typing.Annotated[UUID | None, Form()] = None,
     finn_ad_id: typing.Annotated[int | None, Form()] = None,
     application_platform_url: typing.Annotated[str | None, Form()] = None,
     arbeidsplassen_post_id: typing.Annotated[UUID | None, Form()] = None,
@@ -334,7 +334,7 @@ async def create_application(
 
 @app.post("/applications/{application_id}/interviews", response_model=None)
 async def create_interview(
-    application_id: int,
+    application_id: UUID,
     date: typing.Annotated[date, Form()],
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
     accept: typing.Annotated[str, Header()] = "text/html",
@@ -353,7 +353,7 @@ async def create_interview(
     return RedirectResponse(f"/applications/{application_id}", status_code=302)
 @app.post("/interviews/{interview_id}/delete", response_model=None)
 async def delete_interview(
-    interview_id: int,
+    interview_id: UUID,
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
 ) -> JSONResponse | RedirectResponse:
     interview = await pool.fetchrow(
@@ -368,7 +368,7 @@ async def delete_interview(
     return RedirectResponse(f"/applications/{interview["application_id"]}", status_code=302)
 @app.post("/interviews/{interview_id}/edit", response_model=None)
 async def edit_interview(
-    interview_id: int,
+    interview_id: UUID,
     note: typing.Annotated[str, Form()],
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
 ) -> JSONResponse | RedirectResponse:
