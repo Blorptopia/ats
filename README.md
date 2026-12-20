@@ -14,11 +14,11 @@ If you use poetry:
 ```py
 poetry install
 cargo sqlx mig run
-poetry run uvicorn src:app
+poetry run uvicorn ats:app
 ```
 If you use uv:
 ```py
 uv sync
 cargo sqlx mig run
-uv run uvicorn src:app
+uv run uvicorn ats:app
 ```
