@@ -10,15 +10,20 @@ As such, this does not support multi tenacy nor authentication nor does it plan 
 <img src="docs/images/companies.png" alt="A list of companies showing the name of the company, and how many times you have applied to each company.">
 
 ## Running locally
-If you use poetry:
+```sh
+# If you for example run postgres in docker, you might have to change the database url
+cp config.example.toml config.toml 
+cargo sqlx mig run
+```
+
+### If you use poetry
 ```py
 poetry install
-cargo sqlx mig run
 poetry run uvicorn ats:app
 ```
-If you use uv:
+
+### If you use uv
 ```py
 uv sync
-cargo sqlx mig run
 uv run uvicorn ats:app
 ```
