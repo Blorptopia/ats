@@ -9,7 +9,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from ..accept import get_preferred_mimetype
-from ..dependencies.database import get_db_pool
+from ..dependencies.database import get_db_connection
 from ..dependencies.templates import get_templates
 
 router = APIRouter()
@@ -17,10 +17,10 @@ router = APIRouter()
 @router.get("/companies")
 async def render_companies(
     request: Request,
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)]
 ) -> HTMLResponse:
-    companies = await pool.fetch(
+    companies = await db.fetch(
         """
         select
             id,
@@ -45,11 +45,11 @@ async def render_companies(
 @router.post("/companies", response_model=None)
 async def create_company(
     name: str,
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)],
     accept: typing.Annotated[str, Header()] = "text/html",
 ) -> CreateCompanyResponse | RedirectResponse:
-    result = await pool.fetchrow(
+    result = await db.fetchrow(
         """
         insert into companies
         (name)

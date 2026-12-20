@@ -15,8 +15,8 @@ async def lifespan(app: FastAPI) -> typing.AsyncGenerator[None]:
     with open("config.toml", "rb") as f:
         raw_config = tomllib.load(f)
     config = ConfigSchema.model_validate(raw_config)
-    pool = await asyncpg.connect(config.database_url)
-    app.state["postgres"] = pool
+    pool = await asyncpg.create_pool(config.database_url)
+    app.state["postgres_pool"] = pool
     yield
 
 

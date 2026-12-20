@@ -9,7 +9,7 @@ from datetime import date
 from urllib.parse import urlsplit
 
 from ..dependencies.templates import get_templates
-from ..dependencies.database import get_db_pool
+from ..dependencies.database import get_db_connection
 from ..accept import get_preferred_mimetype
 
 router = APIRouter()
@@ -20,12 +20,12 @@ ARBEIDSPLASSEN_URL_REGEX = re.compile("https://arbeidsplassen.nav.no/stillinger/
 @router.get("/applications")
 async def render_applications(
     request: Request,
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)],
     company_id: UUID | None = None,
 ) -> HTMLResponse:
     if company_id is None:
-        applications = await pool.fetch(
+        applications = await db.fetch(
             """
             select
                 applications.id,
@@ -47,7 +47,7 @@ async def render_applications(
             """
         )
     else:
-        applications = await pool.fetch(
+        applications = await db.fetch(
             """
             select
                 applications.id,
@@ -83,10 +83,10 @@ async def render_applications(
 async def update_application(
     application_id: UUID,
     status: typing.Annotated[typing.Literal["pending", "rejected", "offer"], Form()],
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)],
 ) -> RedirectResponse:
-    await pool.execute(
+    await db.execute(
         """
         update applications
         set
@@ -104,10 +104,10 @@ async def render_create_application_page(
     finn_ad_id: int | None,
     arbeidsplassen_post_id: UUID | None,
     application_platform_url: str | None,
-    pool: asyncpg.Pool,
+    db: asyncpg.Connection,
     templates: Jinja2Templates,
 ) -> HTMLResponse:
-    applications = await pool.fetch(
+    applications = await db.fetch(
         """
             select
                 applications.id,
@@ -117,7 +117,7 @@ async def render_create_application_page(
             left join companies on companies.id = applications.company_id
         """
     )
-    companies = await pool.fetch(
+    companies = await db.fetch(
         """
             select
                 id,
@@ -141,12 +141,12 @@ async def render_create_application_page(
 async def find_application_by_id_or_url(
     id_or_url: str,
     request: Request,
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)]
 ) -> HTMLResponse | RedirectResponse:
     if (parsed := FINN_URL_REGEX.search(id_or_url)) is not None:
         finn_ad_id = int(parsed.group(1))
-        application = await pool.fetchrow(
+        application = await db.fetchrow(
             """
                 select
                     id
@@ -159,10 +159,10 @@ async def find_application_by_id_or_url(
         if application is not None:
             return RedirectResponse(f"/applications/{application["id"]}")
         else:
-            return await render_create_application_page(request, finn_ad_id, None, None, pool, templates)
+            return await render_create_application_page(request, finn_ad_id, None, None, db, templates)
     if (parsed := ARBEIDSPLASSEN_URL_REGEX.search(id_or_url)) is not None:
         arbeidsplassen_post_id = UUID(parsed.group(1))
-        application = await pool.fetchrow(
+        application = await db.fetchrow(
             """
                 select
                     id
@@ -175,13 +175,13 @@ async def find_application_by_id_or_url(
         if application is not None:
             return RedirectResponse(f"/applications/{application["id"]}")
         else:
-            return await render_create_application_page(request, None, arbeidsplassen_post_id, None, pool, templates)
+            return await render_create_application_page(request, None, arbeidsplassen_post_id, None, db, templates)
     try:
         finn_ad_id = int(id_or_url)
     except ValueError:
         finn_ad_id = None
     if finn_ad_id is not None:
-        application = await pool.fetchrow(
+        application = await db.fetchrow(
             """
                 select
                     id
@@ -194,13 +194,13 @@ async def find_application_by_id_or_url(
         if application is not None:
             return RedirectResponse(f"/applications/{application["id"]}")
         else:
-            return await render_create_application_page(request, finn_ad_id, None, None, pool, templates)
+            return await render_create_application_page(request, finn_ad_id, None, None, db, templates)
     try:
         arbeidsplassen_post_id = UUID(id_or_url)
     except ValueError:
         arbeidsplassen_post_id = None
     if arbeidsplassen_post_id is not None:
-        application = await pool.fetchrow(
+        application = await db.fetchrow(
             """
                 select
                     id
@@ -213,8 +213,8 @@ async def find_application_by_id_or_url(
         if application is not None:
             return RedirectResponse(f"/applications/{application["id"]}")
         else:
-            return await render_create_application_page(request, None, arbeidsplassen_post_id, None, pool, templates)
-    application = await pool.fetchrow(
+            return await render_create_application_page(request, None, arbeidsplassen_post_id, None, db, templates)
+    application = await db.fetchrow(
         """
             select
                 id
@@ -227,15 +227,15 @@ async def find_application_by_id_or_url(
     if application is not None:
         return RedirectResponse(f"/applications/{application["id"]}")
     else:
-        return await render_create_application_page(request, None, None, id_or_url, pool, templates)
+        return await render_create_application_page(request, None, None, id_or_url, db, templates)
 @router.get("/applications/{application_id}")
 async def render_application(
     application_id: UUID,
     request: Request,
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)]
 ) -> HTMLResponse:
-    application = await pool.fetchrow(
+    application = await db.fetchrow(
         """
         select
             applications.id,
@@ -254,7 +254,7 @@ async def render_application(
     )
     if application is None:
         raise HTTPException(404, "application not found")
-    interviews = await pool.fetch(
+    interviews = await db.fetch(
         """
         select
             id,
@@ -278,7 +278,7 @@ async def render_application(
     )
 @router.post("/applications", response_model=None)
 async def create_application(
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     accept: typing.Annotated[str, Header()] = "text/html",
     company_id: typing.Annotated[UUID | None, Form()] = None,
     finn_ad_id: typing.Annotated[int | None, Form()] = None,
@@ -286,7 +286,7 @@ async def create_application(
     arbeidsplassen_post_id: typing.Annotated[UUID | None, Form()] = None,
     recommended_after_application_id: typing.Annotated[UUID | None, Form()] = None,
 ) -> JSONResponse | RedirectResponse:
-    application = await pool.fetchrow(
+    application = await db.fetchrow(
         """
         insert into applications (company_id, finn_ad_id, arbeidsplassen_post_id, application_platform_url, recommended_after_application_id)
         values ($1, $2, $3, $4, $5)
@@ -307,10 +307,10 @@ async def create_application(
 async def create_interview(
     application_id: UUID,
     date: typing.Annotated[date, Form()],
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     accept: typing.Annotated[str, Header()] = "text/html",
 ) -> JSONResponse | RedirectResponse:
-    interview = await pool.fetchrow(
+    interview = await db.fetchrow(
         """
         insert into interviews (application_id, date)
         values ($1, $2)
@@ -325,9 +325,9 @@ async def create_interview(
 @router.post("/interviews/{interview_id}/delete", response_model=None)
 async def delete_interview(
     interview_id: UUID,
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
 ) -> JSONResponse | RedirectResponse:
-    interview = await pool.fetchrow(
+    interview = await db.fetchrow(
         """
         delete from interviews
         where
@@ -341,9 +341,9 @@ async def delete_interview(
 async def edit_interview(
     interview_id: UUID,
     note: typing.Annotated[str, Form()],
-    pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
+    db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
 ) -> JSONResponse | RedirectResponse:
-    interview = await pool.fetchrow(
+    interview = await db.fetchrow(
         """
         update interviews
         set
