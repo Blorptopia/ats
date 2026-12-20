@@ -13,7 +13,7 @@ As such, this does not support multi tenacy nor authentication nor does it plan 
 ```sh
 # If you for example run postgres in docker, you might have to change the database url
 cp config.example.toml config.toml 
-cargo sqlx mig run
+cargo sqlx db setup
 ```
 
 ### If you use poetry
