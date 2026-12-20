@@ -15,11 +15,26 @@
 {% block content %}
 	<h1>Application to {{ application.company_name }}</h1>
 	<form method="post">
-		<select name="status" required>
-			{{ application_status("pending") }}
-			{{ application_status("rejected") }}
-			{{ application_status("offer") }}
-		</select>
+		<div class="field">
+			<label for="input-status">Status</label>
+			<select name="status" required>
+				{{ application_status("pending") }}
+				{{ application_status("rejected") }}
+				{{ application_status("offer") }}
+			</select>
+		</div>
+		<div class="field">
+			<label for="tags">Tags</label>
+			<select name="input-tags" multiple>
+				{% for tag in application_tags %}
+					{% if tag.id in chosen_application_tags %}
+						<option value="{{ tag.id | escape }}" selected>{{ tag.name | escape }}</option>
+					{% else %}
+						<option value="{{ tag.id | escape }}">{{ tag.name | escape }}</option>
+					{% endif %}
+				{% endfor %}
+			</select>
+		</div>
 		<button type="submit">Update</button>
 	</form>
 	<h2>Job boards</h2>
@@ -54,8 +69,10 @@
 	</div>
 	<h3>Add new</h3>
 	<form method="post" action="/applications/{{ application.id }}/interviews">
-		<label for="input-interview-date">Date</label>
-		<input id="input-interview-date" name="date" type="date" required>
+		<div class="field">
+			<label for="input-interview-date">Date</label>
+			<input id="input-interview-date" name="date" type="date" required>
+		</div>
 		<button type="submit">Create</button>
 	</form>
 {% endblock %}

@@ -83,20 +83,44 @@ async def render_applications(
 async def update_application(
     application_id: UUID,
     status: typing.Annotated[typing.Literal["pending", "rejected", "offer"], Form()],
+    tags: typing.Annotated[list[UUID], Form()],
     db: typing.Annotated[asyncpg.Connection, Depends(get_db_connection)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)],
 ) -> RedirectResponse:
-    await db.execute(
-        """
-        update applications
-        set
-            status = $1
-        where
-            id = $2
-        """,
-        status,
-        application_id
-    )
+    async with db.transaction():
+        await db.execute(
+            """
+            update applications
+            set
+                status = $1
+            where
+                id = $2
+            """,
+            status,
+            application_id
+        )
+
+        await db.execute(
+            """
+            delete from application_to_tags
+                where application_id = $1
+            """,
+            application_id
+        )
+
+        await db.execute(
+            """
+            insert into application_to_tags (application_id, tag_id)
+            select
+                $1,
+                id
+            from unnest($2::uuid[]) as id
+            """,
+            application_id,
+            tags
+        )
+        await db.execute("commit")
+    
     return RedirectResponse(f"/applications/{application_id}", status_code=302)
 
 async def render_create_application_page(
@@ -254,6 +278,26 @@ async def render_application(
     )
     if application is None:
         raise HTTPException(404, "application not found")
+    application_tags = await db.fetch(
+        """
+        select
+            id,
+            name
+        from application_tags
+        """
+    )
+    chosen_application_tags = await db.fetch(
+        """
+        select
+            tag_id as id
+        from application_to_tags
+        where
+            application_id = $1
+        """,
+        application_id
+    )
+    chosen_application_tag_ids = [tag["id"] for tag in chosen_application_tags]
+    print(application_tags)
     interviews = await db.fetch(
         """
         select
@@ -273,6 +317,8 @@ async def render_application(
             "active_href": f"/applications/{application_id}",
             "application": application,
             "interviews": interviews,
+            "application_tags": application_tags,
+            "chosen_application_tags": chosen_application_tag_ids,
             "get_hostname": get_hostname
         }
     )
