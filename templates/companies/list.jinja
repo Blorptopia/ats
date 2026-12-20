@@ -1,6 +1,7 @@
-{% extends "skeleton.jinja" %}
+{% extends "logged_in.jinja" %}
 {% block title %}Companies | Blorp ATS{% endblock %}
-{% block headext %}
+{% block head %}
+	{{ super() }}
 	<link rel="stylesheet" href="/static/styles/companies.css">
 {% endblock %}
 {% block content %}

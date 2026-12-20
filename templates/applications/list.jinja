@@ -1,5 +1,6 @@
-{% extends "skeleton.jinja" %}
-{% block headext %}
+{% extends "logged_in.jinja" %}
+{% block head %}
+	{{ super() }}
 	<link rel="stylesheet" href="/static/styles/applications/list.css">
 {% endblock %}
 {% block title %}Applications | Blorptopia ATS{% endblock %}

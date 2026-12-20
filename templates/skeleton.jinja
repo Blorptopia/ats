@@ -7,9 +7,10 @@
 {% endmacro %}
 <!doctype html>
 <head>
-	<title>{% block title %}Blorptopia ATS{% endblock %}</title>
-	<link rel="stylesheet" href="/static/styles/global.css">
-	{% block headext %}{% endblock %}
+	{% block head %}
+		<title>{% block title %}Blorptopia ATS{% endblock %}</title>
+		<link rel="stylesheet" href="/static/styles/global.css">
+	{% endblock %}
 </head>
 <body>
 	<nav>

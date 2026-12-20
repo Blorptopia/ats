@@ -1,0 +1,26 @@
+{% extends "skeleton.jinja" %}
+{% macro nav_link(name, href) %}
+	{% if href == active_href %}
+		<a href="{{href}}" data-active>{{name}}</a>
+	{% else %}
+		<a href="{{href}}">{{name}}</a>
+	{% endif %}
+{% endmacro %}
+{% block head %}
+	{{ super() }}
+	<link rel="stylesheet" href="/static/logged_in.css">
+{% endblock %}
+{% block body %}
+	<nav>
+		<h1>Blorptopia ATS</h1>
+		{{ nav_link("Home", "/") }}
+		{{ nav_link("Applications", "/applications") }}
+		{{ nav_link("Companies", "/companies") }}
+	</nav>
+	<div id="page-content">
+		{% block content %}
+			<h1>No content</h1>
+			<p>Define the <code>content</code> block to show something here</p>
+		{% endblock %}
+	</div>
+{% endblock %}
