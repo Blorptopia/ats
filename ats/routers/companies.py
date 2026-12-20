@@ -1,9 +1,12 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Request, Depends, Header
-from fastapi.responses import JSONResponse, RedirectResponse, HTMLResponse
+from fastapi.responses import RedirectResponse, HTMLResponse
 import asyncpg
 import typing
 
 from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
 
 from ..accept import get_preferred_mimetype
 from ..dependencies.database import get_db_pool
@@ -45,7 +48,7 @@ async def create_company(
     pool: typing.Annotated[asyncpg.Pool, Depends(get_db_pool)],
     templates: typing.Annotated[Jinja2Templates, Depends(get_templates)],
     accept: typing.Annotated[str, Header()] = "text/html",
-) -> JSONResponse | RedirectResponse:
+) -> CreateCompanyResponse | RedirectResponse:
     result = await pool.fetchrow(
         """
         insert into companies
@@ -57,5 +60,8 @@ async def create_company(
     )
     preferred_mimetype = get_preferred_mimetype(accept, ["text/html", "application/json"])
     if preferred_mimetype == "application/json":
-        return JSONResponse({"id": result["id"]})
+        return CreateCompanyResponse(id=result["id"])
     return RedirectResponse(f"/applications?company_id={result["id"]}")
+
+class CreateCompanyResponse(BaseModel):
+    id: UUID
